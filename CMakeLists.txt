@@ -21,12 +21,12 @@ set(SDLIMAGE_AVIF OFF)	# disable formats we don't use to make the build faster a
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 
-add_subdirectory(libs/SDL3 EXCLUDE_FROM_ALL)
-add_subdirectory(libs/SDL3_image EXCLUDE_FROM_ALL)
+add_subdirectory(${LIBS_DIR}/SDL3 EXCLUDE_FROM_ALL)
+add_subdirectory(${LIBS_DIR}/SDL3_image EXCLUDE_FROM_ALL)
 
 file(GLOB HEADERS
     
-    libs/imgui/imconfig.h
+#{}/imgui/imconfig.h
 )
 
 file(GLOB SOURCES
@@ -39,16 +39,16 @@ file(GLOB SOURCES
     ${SRC_DIR}/Native/*.cpp
     ${SRC_DIR}/Functional/*.cpp
 
-    libs/imgui/imgui.cpp
-    libs/imgui/imgui_demo.cpp
-    libs/imgui/imgui_draw.cpp
-    libs/imgui/imgui_tables.cpp
-    libs/imgui/imgui_widgets.cpp
+    ${LIBS_DIR}/imgui/imgui.cpp
+    ${LIBS_DIR}/imgui/imgui_demo.cpp
+    ${LIBS_DIR}/imgui/imgui_draw.cpp
+    ${LIBS_DIR}/imgui/imgui_tables.cpp
+    ${LIBS_DIR}/imgui/imgui_widgets.cpp
 
-    libs/imgui/backends/sdl3.cpp
-    libs/imgui/backends/sdlgpu3.cpp
+    ${LIBS_DIR}/imgui/backends/sdl3.cpp
+    ${LIBS_DIR}/imgui/backends/sdlgpu3.cpp
 )
 
 add_executable(pixel_adventure ${SOURCES})
-target_include_directories(pixel_adventure PRIVATE ${SRC_DIR} libs/vectormath/include libs libs/imgui/backends)
-target_link_directories(pixel_adventure PRIVATE SDL3::SDL3-static SDL3_image::SDL3_image)
+target_link_directories(pixel_adventure PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
+target_include_directories(pixel_adventure PUBLIC ${SRC_DIR} ${LIBS_DIR} ${LIBS_DIR}/vectormath/include ${LIBS_DIR}/imgui/backends)
