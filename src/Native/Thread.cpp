@@ -1,5 +1,5 @@
 #include <assert.h>
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include "Native/Thread.h"
 
@@ -29,7 +29,7 @@ uint32_t ThreadSystem::GetMainThreadId()
 
 int32_t ThreadSystem::GetCpuCores()
 {
-    return SDL_GetCPUCount();
+    return SDL_GetNumLogicalCPUCores();
 }
 
 int64_t ThreadSystem::GetCpuTicks()
@@ -106,33 +106,33 @@ void ThreadMutex::Create()
 
 void ThreadMutex::Destroy()
 {
-    SDL_DestroyMutex((SDL_mutex*)this->handle);
+    SDL_DestroyMutex((SDL_Mutex*)this->handle);
     this->handle = nullptr;
 }
 
 void ThreadMutex::Lock()
 {
-    SDL_LockMutex((SDL_mutex*)this->handle);
+    SDL_LockMutex((SDL_Mutex*)this->handle);
 }
 
 void ThreadMutex::Unlock()
 {
-    SDL_UnlockMutex((SDL_mutex*)this->handle);
+    SDL_UnlockMutex((SDL_Mutex*)this->handle);
 }
 
 bool ThreadMutex::TryLock()
 {
-    return SDL_TryLockMutex((SDL_mutex*)this->handle);
+    return SDL_TryLockMutex((SDL_Mutex*)this->handle);
 }
 
 void ThreadSignal::Create()
 {
-    this->handle = SDL_CreateCond();
+    this->handle = SDL_CreateCondition();
 }
 
 void ThreadSignal::Destroy()
 {
-    SDL_DestroyCond((SDL_cond*)this->handle);
+    SDL_DestroyCondition((SDL_Condition*)this->handle);
     this->handle = nullptr;
 }
 
@@ -143,17 +143,17 @@ void ThreadSignal::Wait(const ThreadMutex* mutex)
 
 void ThreadSignal::Wait(const ThreadMutex& mutex)
 {
-    SDL_CondWait((SDL_cond*)this->handle, (SDL_mutex*)mutex.handle);
+    SDL_WaitCondition((SDL_Condition*)this->handle, (SDL_Mutex*)mutex.handle);
 }
 
 void ThreadSignal::Signal()
 {
-    SDL_CondSignal((SDL_cond*)this->handle);
+    SDL_SignalCondition((SDL_Condition*)this->handle);
 }
 
 void ThreadSignal::Broadcast()
 {
-    SDL_CondBroadcast((SDL_cond*)this->handle);
+    SDL_BroadcastCondition((SDL_Condition*)this->handle);
 }
 
 void ThreadSemaphore::Create(int32_t value)
@@ -164,7 +164,7 @@ void ThreadSemaphore::Create(int32_t value)
 
 void ThreadSemaphore::Destroy()
 {
-    SDL_DestroySemaphore((SDL_sem*)this->handle);
+    SDL_DestroySemaphore((SDL_Semaphore*)this->handle);
 
     this->value = 0;
     this->handle = nullptr;
@@ -172,20 +172,20 @@ void ThreadSemaphore::Destroy()
 
 void ThreadSemaphore::Post()
 {
-    SDL_SemPost((SDL_sem*)this->handle);
-    this->value = SDL_SemValue((SDL_sem*)this->handle);
+    SDL_SignalSemaphore((SDL_Semaphore*)this->handle);
+    this->value = SDL_GetSemaphoreValue((SDL_Semaphore*)this->handle);
 }
 
 void ThreadSemaphore::Wait()
 {
-    SDL_SemWait((SDL_sem*)this->handle);
-    this->value = SDL_SemValue((SDL_sem*)this->handle);
+    SDL_WaitSemaphore((SDL_Semaphore*)this->handle);
+    this->value = SDL_GetSemaphoreValue((SDL_Semaphore*)this->handle);
 }
 
 bool ThreadSemaphore::TryWait()
 {
-    const bool result = SDL_SemTryWait((SDL_sem*)this->handle);
-    this->value = SDL_SemValue((SDL_sem*)this->handle);
+    const bool result = SDL_TryWaitSemaphore((SDL_Semaphore*)this->handle);
+    this->value = SDL_GetSemaphoreValue((SDL_Semaphore*)this->handle);
     return result;
 }
 

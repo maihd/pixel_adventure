@@ -14,6 +14,8 @@
 
 int main(int argc, char* argv[])
 {
+    printf("Pixel Adventure with SDL3 + SDL3 GPU\n");
+    
     // Setup core runtime: memory, containers, functionals
     //Runtime::Setup();
 

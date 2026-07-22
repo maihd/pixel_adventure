@@ -3,12 +3,11 @@
 #include <assert.h>
 
 #include "HeapLayers.h"
-#include <SDL2/SDL.h>
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
-#elif defined(__unix__)
+#elif defined(__unix__) || defined(__APPLE__)
 #include <sys/mman.h>
 #else
 #error "The current system doesnot support paged allocations"
@@ -19,7 +18,7 @@ void* PagedHeap::Alloc(int32_t size)
 #if defined(_WIN32)
     return VirtualAlloc(nullptr, (SIZE_T)size, MEM_COMMIT, PAGE_READWRITE);
 #elif defined(__unix__)
-    return mmap(nullptr, (size_t)allocSize, PROT_READ | PROT_WRITE, MAP_PRIVATE, 0, 0);
+    return mmap(nullptr, (size_t)size, PROT_READ | PROT_WRITE, MAP_PRIVATE, 0, 0);
 #endif
 }
 
@@ -28,7 +27,7 @@ void* PagedHeap::Realloc(void* ptr, int32_t size)
 #if defined(_WIN32)
     return VirtualAlloc(ptr, (SIZE_T)size, MEM_COMMIT, PAGE_READWRITE);
 #elif defined(__unix__)
-    return mmap(ptr, (size_t)allocSize, PROT_READ | PROT_WRITE, MAP_PRIVATE, 0, 0);
+    return mmap(ptr, (size_t)size, PROT_READ | PROT_WRITE, MAP_PRIVATE, 0, 0);
 #endif
 }
 
@@ -57,12 +56,13 @@ void* PagedFreeList::Alloc(int32_t size)
 
     #if defined(_WIN32)
         Page* page = (Page*)VirtualAlloc(nullptr, (SIZE_T)allocSize, MEM_COMMIT, PAGE_READWRITE);
-    #elif defined(__unix__)
-        Page* page = (Page*)mmap(nullptr, (size_t)allocSize, PROT_READ | PROT_WRITE, MAP_PRIVATE, 0, 0);
+    #elif defined(__unix__) || defined(__APPLE__)
+        Page* page = (Page*)mmap(nullptr, (size_t)allocSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, 0, 0);
     #else
         #error "The current system doesnot support paged allocations"
+        // Page* page = (Page*)malloc((size_t)allocSize);
     #endif
-
+    
         page->Next = allocedPages;
         page->itemSize = size;
         allocedPages = page;
@@ -70,8 +70,12 @@ void* PagedFreeList::Alloc(int32_t size)
         void* allocBatch = page + 1;
         for (int32_t i = 0; i < itemsPerBatch; i++)
         {
-            Free((uint8_t*)allocBatch + i * itemSize);
+            int32_t offset = i * itemSize;
+            // printf("offset = %d\n", offset);
+            Free((uint8_t*)allocBatch + offset);
         }
+
+        printf("Done creating page!\n");
     }
 
     Item* item = freeItem;

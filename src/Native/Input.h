@@ -288,7 +288,7 @@ bool            Input_GetKey(KeyCode button);
 bool            Input_GetKeyUp(KeyCode button);
 bool            Input_GetKeyDown(KeyCode button);
 
-bool            Input_IsGamepadAttached(int32_t gamepadId);
+bool            Input_IsGamepadConnected(int32_t gamepadId);
 
 float           Input_GetAxis(int32_t gamepadId, GamepadAxis axis);
 bool            Input_GetButton(int32_t gamepadId, GamepadButton button);

@@ -4,9 +4,9 @@
 // Function call conventions
 // -------------------------------------------------------------
 
-#if defined(__GNUC__)
+#if defined(__GNUC__) && !defined(__forceinline)
 #   define __vectorcall  /* NO VECTORCALL SUPPORTED */
-#   define __forceinline static __attribute__((always_inline))
+#   define __forceinline __attribute__((always_inline))
 #endif
 
 #if !defined(__cplusplus) && !defined(constexpr)
@@ -19,9 +19,17 @@
 
 #if !defined(__deprecated)
 #if defined(_MSC_VER)
-#define __deprecated(msg) __declspec(deprecated)
+#define __deprecated __declspec(deprecated)
 #else
-#define __deprecated(msg) __attribute__((deprecated("" msg)))
+#define __deprecated __attribute__((deprecated("" msg)))
+#endif
+#endif
+
+#if !defined(__deprecated_msg)
+#if defined(_MSC_VER)
+#define __deprecated_msg(msg) __declspec(deprecated(msg))
+#else
+#define __deprecated_msg(msg) __attribute__((deprecated(msg)))
 #endif
 #endif
 
@@ -35,13 +43,14 @@
 
 #if !defined(__name_of)
 #define __name_of(T) (__name_of_impl(), __typename(T))
-__deprecated("Use __typename instead!")
+
+__deprecated_msg("Use __typename instead!")
 static inline void __name_of_impl(void){}
 #endif
 
 #if !defined(__default_init)
 #ifdef __cplusplus
-#define __default_init(...) = ##__VA_ARGS__
+#define __default_init(...) = __VA_ARGS__
 #else
 #define __default_init(...)
 #endif
@@ -50,7 +59,7 @@ static inline void __name_of_impl(void){}
 /// __typename
 /// @spoiler: long definition
 #if !defined(__typename)
-#if !defined(__cplusplus) || defined(USE_FAST_TYPENAME)
+#if !defined(__cplusplus) || defined(USE_FAST_TYPENAME) || (__cplusplus < 201402L)
 #define __typename(T) #T
 #else
 #define __typename(T) __typename_impl<T>()
@@ -59,10 +68,16 @@ template <typename T>
 constexpr auto __typename_GetTypeNameHelper();
 
 template <typename T>
+struct __typename_cache 
+{
+    // static inline guarantees exactly one global copy per type T
+    static constexpr const auto value = __typename_GetTypeNameHelper<T>();
+};
+
+template <typename T>
 constexpr const char* __typename_impl(void)
 {
-    static auto string = __typename_GetTypeNameHelper<T>();
-    return string.data;
+    return __typename_cache<T>::value.data;
 }
 
 template <typename T>

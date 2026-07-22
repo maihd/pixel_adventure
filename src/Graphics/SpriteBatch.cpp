@@ -9,11 +9,14 @@
 #include "SpriteBatch.h"
 #include "Native/Memory.h"
 
+#include <stdio.h>
+
 void SpriteBatch_Create(SpriteBatch* spriteBatch, const SpriteSheet* sheet, int32_t capacity)
 {
     spriteBatch->textureId = sheet->textureId;
 
     glGenBuffers(3, &spriteBatch->verticesBufferId);
+
     glGenVertexArrays(1, &spriteBatch->vertexArrayId);
 
     glBindVertexArray(spriteBatch->vertexArrayId);
@@ -38,9 +41,9 @@ void SpriteBatch_Create(SpriteBatch* spriteBatch, const SpriteSheet* sheet, int3
 
     int vertexCapacity = capacity * 6;
 
-    spriteBatch->vertices  = (vec2*)Memory_AllocTag(__name_of(SpriteBatch), vertexCapacity * sizeof(vec2), alignof(vec2));
-    spriteBatch->uvs       = (vec2*)Memory_AllocTag(__name_of(SpriteBatch), vertexCapacity * sizeof(vec2), alignof(vec2));
-    spriteBatch->colors    = (vec3*)Memory_AllocTag(__name_of(SpriteBatch), vertexCapacity * sizeof(vec3), alignof(vec3));
+    spriteBatch->vertices  = (vec2*)Memory_AllocTag(__typename(SpriteBatch), vertexCapacity * sizeof(vec2), alignof(vec2));
+    spriteBatch->uvs       = (vec2*)Memory_AllocTag(__typename(SpriteBatch), vertexCapacity * sizeof(vec2), alignof(vec2));
+    spriteBatch->colors    = (vec3*)Memory_AllocTag(__typename(SpriteBatch), vertexCapacity * sizeof(vec3), alignof(vec3));
 }
 
 void SpriteBatch_Destroy(SpriteBatch* spriteBatch)
@@ -52,9 +55,9 @@ void SpriteBatch_Destroy(SpriteBatch* spriteBatch)
     glDeleteBuffers(3, &spriteBatch->verticesBufferId);
     glDeleteVertexArrays(1, &spriteBatch->vertexArrayId);
 
-    Memory_FreeTag(__name_of(SpriteBatch), spriteBatch->vertices);
-    Memory_FreeTag(__name_of(SpriteBatch), spriteBatch->uvs);
-    Memory_FreeTag(__name_of(SpriteBatch), spriteBatch->colors);
+    Memory_FreeTag(__typename(SpriteBatch), spriteBatch->vertices);
+    Memory_FreeTag(__typename(SpriteBatch), spriteBatch->uvs);
+    Memory_FreeTag(__typename(SpriteBatch), spriteBatch->colors);
 
     spriteBatch->count             = 0;
     spriteBatch->capacity          = 0;

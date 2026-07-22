@@ -3,8 +3,8 @@
 #include <string.h>
 #include <stdbool.h>
 
-#include <SDL2/SDL.h>
-#include <ThirdPartyImpl/imgui_impl_sdl.h>
+#include <SDL3/SDL.h>
+#include <ThirdPartyImpl/imgui_impl_sdl3.h>
 
 #include "Native/Input.h"
 #include "Native/Window.h"
@@ -143,7 +143,7 @@ static void HandleEvent(const SDL_Event* event)
 
     switch (event->type)
     {
-    case SDL_MOUSEBUTTONDOWN: {
+    case SDL_EVENT_MOUSE_BUTTON_DOWN: {
         if (event->button.button & SDL_BUTTON_LEFT)
         {
             Input_UpdateMouse(MouseButton_Left, false);
@@ -171,7 +171,7 @@ static void HandleEvent(const SDL_Event* event)
         break;
     }
 
-    case SDL_MOUSEBUTTONUP: {
+    case SDL_EVENT_MOUSE_BUTTON_UP: {
         if (event->button.button & SDL_BUTTON_LEFT)
         {
             Input_UpdateMouse(MouseButton_Left, true);
@@ -199,29 +199,29 @@ static void HandleEvent(const SDL_Event* event)
         break;
     }
 
-    case SDL_MOUSEMOTION:
+    case SDL_EVENT_MOUSE_MOTION:
         Input_UpdateMouseMove((float)event->motion.x, (float)event->motion.y);
         break;
 
-    case SDL_MOUSEWHEEL:
+    case SDL_EVENT_MOUSE_WHEEL:
         Input_UpdateMouseWheel((float)event->wheel.x, (float)event->wheel.y);
         break;
 
-    case SDL_KEYUP:
-        Input_UpdateKey(ConvertKeyCode((int)event->key.keysym.scancode), false);
+    case SDL_EVENT_KEY_UP:
+        Input_UpdateKey(ConvertKeyCode((int)event->key.scancode), false);
         break;
 
-    case SDL_KEYDOWN:
-        Input_UpdateKey(ConvertKeyCode((int)event->key.keysym.scancode), true);
+    case SDL_EVENT_KEY_DOWN:
+        Input_UpdateKey(ConvertKeyCode((int)event->key.scancode), true);
         break;
 
-    case SDL_TEXTINPUT:
+    case SDL_EVENT_TEXT_INPUT:
         Input_UpdateTextInput(event->text.text);
         break;
 
-    case SDL_WINDOWEVENT:
-        //Graphics_Viewport(0, 0, Window_GetWidth(), Window_GetHeight());
-        break;
+    // case SDL_EVENT_WINDOWEVENT:
+    //     //Graphics_Viewport(0, 0, Window_GetWidth(), Window_GetHeight());
+    //     break;
     }
 }
 
@@ -232,7 +232,7 @@ bool Window_Open(WindowDesc* window)
     Uint32 nativeFlags = SDL_WINDOW_OPENGL;
     if (flags & WindowFlags_Visible)
     {
-        nativeFlags |= SDL_WINDOW_SHOWN;
+        // nativeFlags |= SDL_WINDOW_SHOWN;
     }
     if (flags & WindowFlags_Resizable)
     {
@@ -260,11 +260,12 @@ bool Window_Open(WindowDesc* window)
     const int actualWidth = window->width;
     const int actualHeight = window->height;
 
-    const int actualPosX = (window->x > -1 ? window->x : SDL_WINDOWPOS_CENTERED);
-    const int actualPosy = (window->y > -1 ? window->y : SDL_WINDOWPOS_CENTERED);
+    // unused
+    // const int actualPosX = (window->x > -1 ? window->x : SDL_WINDOWPOS_CENTERED);
+    // const int actualPosY = (window->y > -1 ? window->y : SDL_WINDOWPOS_CENTERED);
 
     // Create native window
-    SDL_Window* handle = SDL_CreateWindow(window->title, actualPosX, actualPosy, actualWidth, actualHeight, nativeFlags);
+    SDL_Window* handle = SDL_CreateWindow(window->title, actualWidth, actualHeight, nativeFlags);
     if (!handle)
     {
         return false;
@@ -285,6 +286,11 @@ bool Window_Open(WindowDesc* window)
     case WindowFlags_Fullscreen:
         Window_SetFullscreen();
         break;
+    }
+
+    if (flags & WindowFlags_Visible)
+    {
+        SDL_ShowWindow(handle);
     }
 
     return true;
@@ -315,15 +321,15 @@ bool Window_PollEvents(void)
     {
         if (ImGui::GetCurrentContext() != nullptr)
         {
-            ImGui_ImplSDL2_ProcessEvent(&event);
+            ImGui_ImplSDL3_ProcessEvent(&event);
         }
 
-        if (event.type == SDL_QUIT)
+        if (event.type == SDL_EVENT_QUIT)
         {
             gMainWindow->flags |= WindowFlags_Quiting;
             quit = true;
         }
-        else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE && event.window.windowID == SDL_GetWindowID((SDL_Window*)gMainWindow->handle))
+        else if (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID((SDL_Window*)gMainWindow->handle))
         {
             gMainWindow->flags |= WindowFlags_Quiting;
             quit = true;
@@ -342,7 +348,7 @@ bool Window_WaitAndPollEvents(void)
     SDL_Event event;
     if (SDL_WaitEvent(&event))
     {
-        if (event.type == SDL_QUIT)
+        if (event.type == SDL_EVENT_QUIT)
         {
             return false;
         }
@@ -353,7 +359,7 @@ bool Window_WaitAndPollEvents(void)
 
         while (SDL_PollEvent(&event))
         {
-            if (event.type == SDL_QUIT)
+            if (event.type == SDL_EVENT_QUIT)
             {
                 return false;
             }
@@ -383,7 +389,11 @@ void Window_SetBorderless(void)
     {
         gMainWindow->flags |=  WindowFlags_Borderless;
         gMainWindow->flags &= ~WindowFlags_Fullscreen;
-        SDL_SetWindowFullscreen((SDL_Window*)gMainWindow->handle, SDL_WINDOW_FULLSCREEN_DESKTOP);
+
+        SDL_SetWindowFullscreen((SDL_Window*)gMainWindow->handle, true);
+        // @todo(maihd): add borderless
+        // @todo(maihd): add fullscreen mode
+        // SDL_SetWindowFullscreenMode((SDL_Window*)gMainWindow->handle, false);
     }
 }
 
@@ -393,13 +403,16 @@ void Window_SetFullscreen(void)
     {
         gMainWindow->flags &= ~WindowFlags_Borderless;
         gMainWindow->flags |=  WindowFlags_Fullscreen;
-        SDL_SetWindowFullscreen((SDL_Window*)gMainWindow->handle, SDL_WINDOW_FULLSCREEN);
+
+        // @todo(maihd): add fullscreen mode
+        SDL_SetWindowFullscreen((SDL_Window*)gMainWindow->handle, true);
     }
 }
 
 bool Window_IsBorderless(void)
 {
-    return gMainWindow && SDL_GetWindowFlags((SDL_Window*)gMainWindow->handle) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+    return gMainWindow && SDL_GetWindowFlags((SDL_Window*)gMainWindow->handle) & SDL_WINDOW_FULLSCREEN;
+    // @todo(maihd): add borderless
 }
 
 bool Window_IsFullscreen(void)
@@ -425,7 +438,7 @@ void Window_SetWindowed(void)
 
 bool Window_IsVisible(void)
 {
-    return gMainWindow && SDL_GetWindowFlags((SDL_Window*)gMainWindow->handle) & SDL_WINDOW_SHOWN;
+    return gMainWindow && !(SDL_GetWindowFlags((SDL_Window*)gMainWindow->handle) & SDL_WINDOW_HIDDEN);
 }
 
 void Window_SetVisible(bool visible)
@@ -465,7 +478,8 @@ void Window_DisableVSync(void)
 
 bool Window_IsVSyncEnabled(void)
 {
-    return SDL_GL_GetSwapInterval();
+    int interval;
+    return SDL_GL_GetSwapInterval(&interval);
 }
 
 void Window_SetVSyncEnabled(bool vsync)
@@ -477,7 +491,8 @@ void Window_RequestFocus(void)
 {
     if (gMainWindow)
     {
-        SDL_SetWindowInputFocus((SDL_Window*)gMainWindow->handle);
+        // @todo(maihd): fix this
+        // SDL_SetWindowInputFocus((SDL_Window*)gMainWindow->handle);
     }
 }
 
@@ -485,7 +500,7 @@ void Window_MakeGLCurrent(void)
 {
     if (gMainWindow)
     {
-        SDL_GL_MakeCurrent((SDL_Window*)gMainWindow->handle, gMainWindow->graphicsContext);
+        SDL_GL_MakeCurrent((SDL_Window*)gMainWindow->handle, (SDL_GLContext)gMainWindow->graphicsContext);
     }
 }
 

@@ -9,6 +9,19 @@
 #include "HeapLayers.h"
 #include "Misc/Logging.h"
 
+#ifdef _WIN32
+#include <malloc/_malloc.h>
+#endif
+
+#ifndef _WIN32
+#define _aligned_malloc(size, alignment)            malloc(size)
+#define _aligned_realloc(ptr, alignment, size)      realloc(ptr, size)
+#define _aligned_free(ptr)                          free(ptr)
+// #define _aligned_malloc     aligned_alloc
+// #define _aligned_realloc(ptr, alignment, size)    ({ typeof(ptr) ptr_x; posix_memalign(&ptr_x, alignment, size); ptr; })
+// #define _aligned_free(ptr)  (posix_memalign(&(ptr), 0, 0))
+#endif
+
 #if !defined(NDEBUG)
 
 // ----------------------
@@ -160,7 +173,10 @@ void* Memory_AllocDebug(const char* tag, int32_t size, int32_t align, const char
 
     gAllocStore.allocCalled++;
 
+    printf("Memory calling _aligned_malloc...\n");
     void* ptr = _aligned_malloc((size_t)size, (size_t)align);
+
+    printf("Memory add alloc into registers. ptr = %p...\n", ptr);
     AddAlloc(ptr, size, align, tag, func, file, line);
     return ptr;
 }
@@ -306,7 +322,6 @@ int32_t MemoryPageSize(void)
 }
 #endif
 
-#include <SDL2/SDL.h>
 #include <imgui/imgui.h>
 
 // Open an debug window to view your memory allocations

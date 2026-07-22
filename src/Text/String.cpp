@@ -2,12 +2,13 @@
 
 #include <stdio.h>
 #include <string.h>
+
 #include "Text/String.h"
 #include "Native/Memory.h"
 #include "Native/AtomicOps.h"
 
-constexpr char* EMPTY_STRING = "";
-constexpr int32_t STRING_ALIGNMENT = 4;
+constexpr const char*   EMPTY_STRING        = "";
+constexpr int32_t       STRING_ALIGNMENT    = 4;
 
 StringBuffer* StringBuffer_New(int32_t length)
 {

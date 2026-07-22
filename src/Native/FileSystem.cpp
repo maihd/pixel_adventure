@@ -6,6 +6,8 @@
 #include "Memory.h"
 #include "FileSystem.h"
 
+#include <SDL3/SDL.h>
+
 enum
 {
     SEARCH_PATH_MAX_COUNT   = 16,
@@ -14,6 +16,7 @@ enum
 
 static int32_t  gSearchPathCount;
 static char     gSearchPaths[SEARCH_PATH_MAX_COUNT][SEARCH_PATH_MAX_LENGTH];
+
 
 static int32_t IndexOfSearchPath(const char* path)
 {
@@ -24,21 +27,33 @@ static int32_t IndexOfSearchPath(const char* path)
             return i;
         }
     }
-
+    
     return -1;
 }
+
 
 bool FileSystem_AddSearchPath(const char* path)
 {
     if (IndexOfSearchPath(path) == -1)
     {
         assert(gSearchPathCount < SEARCH_PATH_MAX_COUNT);
-        strcpy(gSearchPaths[gSearchPathCount++], path);
+
+#if _WIN32
+        strcpy(gSearchPaths[gSearchPathCount], path);
+#else
+        char* cwd = SDL_GetCurrentDirectory();
+        strcpy(gSearchPaths[gSearchPathCount], cwd);
+        strcpy(gSearchPaths[gSearchPathCount] + strlen(cwd), path);
+        SDL_free(cwd);
+#endif
+
+        gSearchPathCount += 1;
         return true;
     }
 
     return false;
 }
+
 
 bool FileSystem_RemoveSearchPath(const char* path)
 {
@@ -57,12 +72,13 @@ bool FileSystem_RemoveSearchPath(const char* path)
     return false;
 }
 
+
 bool FileSystem_GetExistsPath(char* buffer, int32_t length, const char* path)
 {
-    FILE* file = fopen(path, "r");
+    SDL_IOStream* file = SDL_IOFromFile(path, "r");
     if (file)
     {
-        fclose(file);
+        SDL_CloseIO(file);
         snprintf(buffer, length, "%s", path);
         return true;
     }
@@ -73,10 +89,10 @@ bool FileSystem_GetExistsPath(char* buffer, int32_t length, const char* path)
         const char* searchPath = gSearchPaths[i];
         snprintf(tempBuffer, sizeof(tempBuffer), "%s/%s", searchPath, path);
         
-        FILE* file = fopen(tempBuffer, "r");
+        SDL_IOStream* file = SDL_IOFromFile(tempBuffer, "r");
         if (file)
         {
-            fclose(file);
+            SDL_CloseIO(file);
             snprintf(buffer, length, "%s", tempBuffer);
             return true;
         }
@@ -84,6 +100,7 @@ bool FileSystem_GetExistsPath(char* buffer, int32_t length, const char* path)
 
     return false;
 }
+
 
 //bool FileSystem_GetAbsolutePath(char* buffer, int32_t length, const char* path);
 //bool FileSystem_GetRelativePath(char* buffer, int32_t length, const char* path);
@@ -124,7 +141,7 @@ static bool     FileSystem_StdIO_IsAtEnd(const FileStream* stream);
 // -------------------------------------------------------------
 
 static FileInterface gMemoryFileSystem = {
-    FileSystem_MemoryStream_Open,
+    (void*)FileSystem_MemoryStream_Open,
     FileSystem_MemoryStream_Close,
 
     FileSystem_MemoryStream_Read,
@@ -139,7 +156,7 @@ static FileInterface gMemoryFileSystem = {
 };
 
 static FileInterface gStdFileSystem = {
-    FileSystem_StdIO_Open,
+    (void*)FileSystem_StdIO_Open,
     FileSystem_StdIO_Close,
 
     FileSystem_StdIO_Read,
@@ -300,7 +317,7 @@ bool FileSystem_StdIO_Open(FileInterface* system, const char* fileName, FileMode
 
     *ptrMode++ = '\0';
 
-    FILE* handle = fopen(fileName, stdMode);
+    SDL_IOStream* handle = SDL_IOFromFile(fileName, stdMode);
     if (!handle)
     {
         return false;
@@ -318,7 +335,7 @@ bool FileSystem_StdIO_Close(FileStream* stream)
 {
     if (stream && stream->inteface == &gStdFileSystem)
     {
-        fclose((FILE*)stream->handle);
+        SDL_CloseIO((SDL_IOStream*)stream->handle);
         stream->handle = NULL;
         return true;
     }
@@ -328,64 +345,58 @@ bool FileSystem_StdIO_Close(FileStream* stream)
 
 int32_t FileSystem_StdIO_Read(FileStream* stream, void* outputBuffer, int32_t bufferSizeInBytes)
 {
-    return (int32_t)fread(outputBuffer, 1, bufferSizeInBytes, (FILE*)stream->handle);
+    return (int32_t)SDL_ReadIO((SDL_IOStream*)stream->handle, outputBuffer, bufferSizeInBytes);
 }
 
 int32_t FileSystem_StdIO_Write(FileStream* stream, const void* inputBuffer, int32_t bufferSizeInBytes)
 {
-    return (int32_t)fwrite(inputBuffer, 1, bufferSizeInBytes, (FILE*)stream->handle);
+    return (int32_t)SDL_WriteIO((SDL_IOStream*)stream->handle, inputBuffer, bufferSizeInBytes);
 }
 
 bool FileSystem_StdIO_Seek(FileStream* stream, SeekOffset offset, int32_t count)
 {
-    long whence;
+    SDL_IOWhence whence;
     switch (offset)
     {
     case SeekOffset_CurrentPosition:
-        whence = SEEK_CUR;
+        whence = SDL_IO_SEEK_CUR;
         break;
 
     case SeekOffset_EndOfFile:
-        whence = SEEK_END;
+        whence = SDL_IO_SEEK_END;
         break;
 
     case SeekOffset_StartOfFile:
-        whence = SEEK_SET;
+        whence = SDL_IO_SEEK_SET;
         break;
 
     default:
         assert(false && "Invalid seek offset");
-        whence = -1;
+        // whence = SDL_IO_SEEK_NONE;
         break;
     }
 
-    return fseek((FILE*)stream->handle, whence, count) > 0;
+    return SDL_SeekIO((SDL_IOStream*)stream->handle, count, whence) > 0;
 }
 
 int32_t FileSystem_StdIO_GetSize(const FileStream* stream)
 {
-    int32_t cursor = ftell((FILE*)stream->handle);
-
-    fseek((FILE*)stream->handle, SEEK_END, 0);
-    int32_t size = ftell((FILE*)stream->handle);
-    fseek((FILE*)stream->handle, SEEK_SET, cursor);
-
-    return size;
+    return (int32_t)SDL_GetIOSize((SDL_IOStream*)stream->handle);
 }
 
 int32_t FileSystem_StdIO_GetCursor(const FileStream* stream)
 {
-    return ftell((FILE*)stream->handle);
+    return (int32_t)SDL_TellIO((SDL_IOStream*)stream->handle);
 }
 
 bool FileSystem_StdIO_Flush(FileStream* stream)
 {
-    return fflush((FILE*)stream->handle) != 0;
+    return SDL_FlushIO((SDL_IOStream*)stream->handle);
 }
 
 bool FileSystem_StdIO_IsAtEnd(const FileStream* stream)
 {
-    return feof((FILE*)stream->handle);
+    return SDL_GetIOStatus((SDL_IOStream*)stream->handle) == SDL_IO_STATUS_EOF;
 }
 
 //! LEAVE AN EMPTY LINE HERE, REQUIRE BY GCC/G++

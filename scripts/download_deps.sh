@@ -10,6 +10,6 @@ if [ ! -d "libs/SDL3" ]; then
     git clone https://github.com/libsdl-org/SDL --recursive --depth=1 libs/SDL3
 fi
 
-if [ ! -d "libs/SDL3_image" ]; then
-    git clone https://github.com/libsdl-org/SDL_image --recursive --depth=1 libs/SDL3_image
+if [ ! -d "libs/SDL3_shadercross" ]; then
+    git clone https://github.com/libsdl-org/SDL_image --recursive --depth=1 libs/SDL3_shadercross
 fi

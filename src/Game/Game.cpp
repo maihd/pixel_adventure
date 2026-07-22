@@ -189,6 +189,8 @@ bool CreateSpriteSheet(SpriteSheet* spriteSheet, const LDtkTileset tileset)
 
 void CreateSpriteBatch(const int32_t levelHeight, const LDtkLayer* layer)
 {
+    printf("Layer name: %s\n", layer->name);
+
     const LDtkTileset* tileset = &layer->tileset;
     if (tileset->index < 0 || tileset->index > spritesheetCount || layer->tileCount == 0)
     {
@@ -200,6 +202,7 @@ void CreateSpriteBatch(const int32_t levelHeight, const LDtkLayer* layer)
     SpriteBatch spriteBatch = {};
     SpriteBatch_Create(&spriteBatch, &spritesheets[tileset->index], (int32_t)layer->tileCount * 6);
     
+    printf("Filling sprite into spritebatch of tilesheet. Tile count: %d\n", layer->tileCount);
     SpriteBatch_Begin(&spriteBatch);
     for (int i = 0; i < layer->tileCount; i++)
     {
@@ -212,6 +215,8 @@ void CreateSpriteBatch(const int32_t levelHeight, const LDtkLayer* layer)
         SpriteBatch_DrawSprite(&spriteBatch, sprite, position, 0.0f, scale, vec3_new1(1.0f));
     }
     SpriteBatch_End(&spriteBatch);
+
+    printf("Done! Filling sprite into spritebatch of tilesheet. Tile count: %d\n", layer->tileCount);
 
     spriteBatchs[layer->name] = spriteBatch;
 }
@@ -232,6 +237,7 @@ bool Game_Setup()
     int32_t tempBufferSize = 20 * 1024 * 1024;
     void* tempBuffer = malloc((size_t)tempBufferSize);
 
+    printf("Parsing ldtk file...\n");
     LDtkContext ldtkContext = LDtkContextDefault(tempBuffer, tempBufferSize);
 
     LDtkWorld world;
@@ -243,6 +249,7 @@ bool Game_Setup()
         return false;
     }
 
+    printf("Create spritesheet...\n");
     spritesheetCount = world.tilesetCount;
     spritesheets = (SpriteSheet*)malloc(spritesheetCount * sizeof(SpriteSheet));
     for (int32_t i = 0; i < world.tilesetCount; i++)
@@ -259,6 +266,7 @@ bool Game_Setup()
         spritesheets[tileset.index] = sheet;
     }
 
+    printf("Create level... Level count = %d\n", world.levelCount);
     int32_t levelIndex = 0;
     for (int32_t i = 0; i < world.levelCount; i++)
     {
@@ -269,28 +277,35 @@ bool Game_Setup()
         }
     }
 
+    printf("Create level spritebatch and layers...\n");
     LDtkLevel level = world.levels[levelIndex];
     for (int32_t i = 0; i < level.layerCount; i++)
     {
+        printf("Create level spritebatch and layers... num layers = %d\n", level.layerCount);
         CreateSpriteBatch(level.height, &level.layers[i]);
     }
 
+    printf("Load character animation frog_idle...\n");
     int spriteCols_FrogIdle = 11;
     int spriteRows_FrogIdle = 1;
     Graphics_LoadSpriteSheet(&spriteBatch_FrogIdle, "main_characters/frog_idle.png", spriteCols_FrogIdle, spriteRows_FrogIdle);
 
+    printf("Load character animation frog_run...\n");
     int spriteCols_FrogRun = 12;
     int spriteRows_FrogRun = 1;
     Graphics_LoadSpriteSheet(&spriteBatch_FrogRun, "main_characters/frog_run.png", spriteCols_FrogRun, spriteRows_FrogRun);
 
+    printf("Load character animation frog_jump_up...\n");
     int spriteCols_FrogJumpUp = 1;
     int spriteRows_FrogJumpUp = 1;
     Graphics_LoadSpriteSheet(&spriteBatch_FrogJumpUp, "main_characters/frog_jump_up.png", spriteCols_FrogJumpUp, spriteRows_FrogJumpUp);
 
+    printf("Load character animation frog_fall_down...\n");
     int spriteCols_FrogFallDown = 1;
     int spriteRows_FrogFallDown = 1;
     Graphics_LoadSpriteSheet(&spriteBatch_FrogFallDown, "main_characters/frog_fall_down.png", spriteCols_FrogFallDown, spriteRows_FrogFallDown);
 
+    printf("Load character animation frog_wall_holding...\n");
     int spriteCols_FrogWallCollide = 5;
     int spriteRows_FrogWallCollide = 1;
     Graphics_LoadSpriteSheet(&spriteBatch_FrogWallCollide, "main_characters/frog_wall_holding.png", spriteCols_FrogWallCollide, spriteRows_FrogWallCollide);

@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include <float.h>
 
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_opengl.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
 
 #include <vectormath.h>
 #include <imgui/imgui.h>
@@ -22,7 +22,7 @@
 #include "Game/Game.h"
 #include "Misc/Logging.h"
 
-#include "ThirdPartyImpl/imgui_impl_sdl.h"
+#include "ThirdPartyImpl/imgui_impl_sdl3.h"
 #include "ThirdPartyImpl/imgui_impl_opengl3.h"
 
 LogStorage*     logStorage;
@@ -145,7 +145,7 @@ int ApplicationMain(int argc, char* argv[])
         // io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;       // Enable Keyboard Controls
         //io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
         //io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;           // Enable Docking
-        io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;         // Enable Multi-Viewport / Platform Windows
+        // io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;         // Enable Multi-Viewport / Platform Windows
 
         // Setup Dear ImGui style
         ImGui::StyleColorsDark();
@@ -159,7 +159,7 @@ int ApplicationMain(int argc, char* argv[])
         //}
 
         // Setup Platform/Renderer backends
-        ImGui_ImplSDL2_InitForOpenGL((SDL_Window*)window.handle, (SDL_GLContext)window.graphicsContext);
+        ImGui_ImplSDL3_InitForOpenGL((SDL_Window*)window.handle, (SDL_GLContext)window.graphicsContext);
         ImGui_ImplOpenGL3_Init();
     }
 
@@ -217,7 +217,7 @@ int ApplicationMain(int argc, char* argv[])
         {
             // Start the Dear ImGui frame
             ImGui_ImplOpenGL3_NewFrame();
-            ImGui_ImplSDL2_NewFrame();
+            ImGui_ImplSDL3_NewFrame();
             ImGui::NewFrame();
 
             Application_RenderDevTools(deltaTime);
@@ -229,11 +229,11 @@ int ApplicationMain(int argc, char* argv[])
 
             // Update and Render additional Platform 
             ImGuiIO& io = ImGui::GetIO();
-            if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
-            {
-                ImGui::UpdatePlatformWindows();
-                ImGui::RenderPlatformWindowsDefault();
-            }
+            // if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+            // {
+            //     ImGui::UpdatePlatformWindows();
+            //     ImGui::RenderPlatformWindowsDefault();
+            // }
         }
 
         Graphics_Present();
@@ -250,7 +250,7 @@ int ApplicationMain(int argc, char* argv[])
     {
         // Cleanup ImGui
         ImGui_ImplOpenGL3_Shutdown();
-        ImGui_ImplSDL2_Shutdown();
+        ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
     }
 

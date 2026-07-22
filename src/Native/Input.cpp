@@ -1,5 +1,5 @@
 #include <string.h>
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include "Input.h"
 
@@ -39,22 +39,22 @@ static float                gMouseWheelH;
 static float                gMouseWheelV;
 
 static GamepadState         gGamepadStates[MAX_GAME_CONTROLLERS];
-static SDL_GameController*  gGameControllers[MAX_GAME_CONTROLLERS];
+static SDL_Gamepad*         gGamepads[MAX_GAME_CONTROLLERS];
 
 static void OpenGameControllers()
 {
     int index = 0;
     for (int i = 0, n = MAX_GAME_CONTROLLERS; i < n; i++)
     {
-        if (SDL_IsGameController(i))
+        if (SDL_IsGamepad(i))
         {
-            gGameControllers[index++] = SDL_GameControllerOpen(i);
+            gGamepads[index++] = SDL_OpenGamepad(i);
         }
     }
 
     while (index < MAX_GAME_CONTROLLERS)
     {
-        gGameControllers[index++] = nullptr;
+        gGamepads[index++] = nullptr;
     }
 }
 
@@ -62,20 +62,20 @@ static void CloseGameControllers()
 {
     for (int i = 0, n = MAX_GAME_CONTROLLERS; i < n; i++)
     {
-        if (gGameControllers[i])
+        if (gGamepads[i])
         {
-            SDL_GameControllerClose(gGameControllers[i]);
-            gGameControllers[i] = nullptr;
+            SDL_CloseGamepad(gGamepads[i]);
+            gGamepads[i] = nullptr;
         }
     }
 }
 
-static float GetJoystickAxis(SDL_GameController* gameController, SDL_GameControllerAxis axis)
+static float GetJoystickAxis(SDL_Gamepad* gamepad, SDL_GamepadAxis axis)
 {
     constexpr float FACTOR = 1.0f / ((float)SDL_MAX_SINT16);
     constexpr int   DEAD_ZONE = 4000;
 
-    int value = SDL_GameControllerGetAxis(gameController, axis);
+    int value = SDL_GetGamepadAxis(gamepad, axis);
 
     if (value > DEAD_ZONE)
     {
@@ -96,7 +96,7 @@ void Input_Setup(void)
     gCurrentFrame = 1;
     
     // Find game controller
-    if (SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER) == 0)
+    if (SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD) == 0)
     {
         OpenGameControllers();
     }
@@ -105,7 +105,7 @@ void Input_Setup(void)
 void Input_Shutdown(void)
 {
     CloseGameControllers();
-    SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER);
+    SDL_QuitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
 }
 
 void Input_NewFrame(void)
@@ -119,20 +119,20 @@ void Input_EndFrame(void)
     gInputText[gInputTextLength] = 0;
     gCurrentFrame++;
 
-    SDL_GameControllerUpdate();
+    SDL_UpdateGamepads();
     for (int i = 0, n = MAX_GAME_CONTROLLERS; i < n; i++)
     {
-        SDL_GameController* gameController = gGameControllers[i];
-        if (SDL_GameControllerGetAttached(gameController))
+        SDL_Gamepad* gamepad = gGamepads[i];
+        if (SDL_GamepadConnected(gamepad))
         {
-            float leftVertical = -GetJoystickAxis(gameController, SDL_CONTROLLER_AXIS_LEFTY);
-            float leftHorizontal = GetJoystickAxis(gameController, SDL_CONTROLLER_AXIS_LEFTX);
+            float leftVertical = -GetJoystickAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
+            float leftHorizontal = GetJoystickAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
 
-            float rightVertical = -GetJoystickAxis(gameController, SDL_CONTROLLER_AXIS_RIGHTY);
-            float rightHorizontal = GetJoystickAxis(gameController, SDL_CONTROLLER_AXIS_RIGHTX);
+            float rightVertical = -GetJoystickAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
+            float rightHorizontal = GetJoystickAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
 
-            float leftTrigger = GetJoystickAxis(gameController, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
-            float rightTrigger = GetJoystickAxis(gameController, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+            float leftTrigger = GetJoystickAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+            float rightTrigger = GetJoystickAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
 
             GamepadState& gamepadState = gGamepadStates[i];
             gamepadState.axis[(int)GamepadAxis_LeftVertical] = leftVertical;
@@ -146,7 +146,7 @@ void Input_EndFrame(void)
 
             for (int button = 0; button < GAMEPAD_BUTTON_COUNT; button++)
             {
-                bool newState = SDL_GameControllerGetButton(gameController, (SDL_GameControllerButton)button);
+                bool newState = SDL_GetGamepadButton(gamepad, (SDL_GamepadButton)button);
                 bool oldState = gamepadState.buttonPressed[button];
 
                 if (oldState != newState)
@@ -365,11 +365,11 @@ bool Input_GetKeyDown(KeyCode key)
     return false;
 }
 
-bool Input_IsGamepadAttached(int32_t gamepadId)
+bool Input_IsGamepadConnected(int32_t gamepadId)
 {
     if (gamepadId > -1 && gamepadId < MAX_GAME_CONTROLLERS)
     {
-        return SDL_GameControllerGetAttached(gGameControllers[gamepadId]);
+        return SDL_GamepadConnected(gGamepads[gamepadId]);
     }
     else
     {

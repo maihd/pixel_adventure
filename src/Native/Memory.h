@@ -12,22 +12,22 @@
 
 #ifdef __cplusplus
 
-struct MemoryNewWrapper {};
-__forceinline void* operator new(size_t, MemoryNewWrapper, void* ptr) { return ptr; }
-__forceinline void  operator delete(void*, MemoryNewWrapper, void*)   {             } // This is only required so we can use the symmetrical new()
+// struct MemoryNewWrapper {};
+// __forceinline void* operator new(size_t, MemoryNewWrapper, void* ptr) { return ptr; }
+// __forceinline void  operator delete(void*, MemoryNewWrapper, void*)   {             } // This is only required so we can use the symmetrical new()
 
-#define Memory_NewPlacement(ptr)                (new (MemoryNewWrapper(), ptr))
-#define Memory_New(Type)                        (new (MemoryNewWrapper(), Memory_AllocTag("C++", sizeof(Type), alignof(Type))))
-#define Memory_Delete(ptr)                      (Memory_CallDestructor(ptr), Memory_FreeTag("C++", ptr))
+// #define Memory_NewPlacement(ptr)                (new (MemoryNewWrapper(), ptr))
+// #define Memory_New(Type)                        (new (MemoryNewWrapper(), Memory_AllocTag("C++", sizeof(Type), alignof(Type))))
+// #define Memory_Delete(ptr)                      (Memory_CallDestructor(ptr), Memory_FreeTag("C++", ptr))
 
-template <typename T>
-__forceinline void Memory_CallDestructor(T* ptr)
-{ 
-    if (ptr)
-    { 
-        ptr->~T();
-    }
-}
+// template <typename T>
+// __forceinline void Memory_CallDestructor(T* ptr)
+// { 
+//     if (ptr)
+//     { 
+//         ptr->~T();
+//     }
+// }
 
 #endif
 

@@ -5,8 +5,9 @@
 #include <stb/stb_image.h>
 #include <stb/stb_easy_font.h>
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <glad/glad.h>
+#include <SDL3/SDL_gpu.h>
 
 #include "Graphics.h"
 #include "SpriteBatch.h"
@@ -17,6 +18,7 @@
 
 static WindowDesc*      gMainWindow;
 static SDL_GLContext    gGLContext;
+static SDL_GPUDevice*   gGpuDevice;
 
 static uint32_t         gProgramDrawText;
 static uint32_t         gProgramDrawSprite;
@@ -239,6 +241,14 @@ GraphicsError Graphics_Setup(struct WindowDesc* window)
     gMainWindow = window;
     gMainWindow->graphicsContext = gGLContext;
 
+    gGpuDevice = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nullptr);
+    if (!gGpuDevice)
+    {
+        return GraphicsError_LoadDriverFailed;
+    }
+    SDL_DestroyGPUDevice(gGpuDevice);
+    gGpuDevice = nullptr;
+
     // Bind debugger
 #ifndef NDEBUG
     glDebugMessageCallback(DebugOutput, nullptr);
@@ -282,7 +292,7 @@ void Graphics_Shutdown(struct WindowDesc* window)
         gProgramDrawSprite = 0;
         gProgramDrawText = 0;
 
-        SDL_GL_DeleteContext(gGLContext);
+        SDL_GL_DestroyContext(gGLContext);
         gGLContext  = nullptr;
         gMainWindow = nullptr;
     }
